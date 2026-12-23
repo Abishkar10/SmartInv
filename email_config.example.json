@@ -1,0 +1,7 @@
+{
+  "host": "smtp.gmail.com",
+  "port": 587,
+  "user": "your.address@gmail.com",
+  "password": "your-16-character-app-password",
+  "from": "SmartInv <your.address@gmail.com>"
+}

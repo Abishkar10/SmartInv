@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SmartInv v3.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="/lib/JsBarcode.all.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F0F2F5;color:#111827}
+:root{--blue:#2E5FA3;--dark:#1F3864;--lb:#D9E2F3;--bg:#F0F2F5;--ok:#16A34A;--warn:#D97706;--err:#DC2626;--sb:224px}
+/* sidebar */
+.sb{position:fixed;top:0;left:0;width:var(--sb);height:100vh;background:var(--dark);display:flex;flex-direction:column;z-index:200;overflow-y:auto}
+.sb-logo{padding:18px 16px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sb-logo-n{color:#fff;font-size:16px;font-weight:700}.sb-logo-v{color:rgba(255,255,255,.4);font-size:10px;margin-top:2px}
+.sb-sec{padding:14px 14px 3px;font-size:9px;color:rgba(255,255,255,.35);letter-spacing:1.3px;text-transform:uppercase}
+.sb-item{display:flex;align-items:center;gap:9px;padding:9px 13px;margin:2px 7px;color:rgba(255,255,255,.68);cursor:pointer;border-radius:7px;font-size:13px;transition:.15s}
+.sb-item:hover{background:rgba(255,255,255,.09);color:#fff}
+.sb-item.on{background:var(--blue);color:#fff;font-weight:500}
+.sb-ic{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.sb-badge{background:#DC2626;color:#fff;font-size:10px;padding:1px 6px;border-radius:10px;margin-left:auto;font-weight:600}
+.sb-cnt{background:rgba(255,255,255,.2);color:#fff;font-size:10px;padding:1px 7px;border-radius:10px;margin-left:auto;font-weight:600}
+.sb-usr{margin-top:auto;padding:12px 14px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:9px}
+.sb-av{width:30px;height:30px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0}
+.sb-un{color:#fff;font-size:12px;font-weight:500}.sb-ur{color:rgba(255,255,255,.4);font-size:10px}
+/* layout */
+.main{margin-left:var(--sb);min-height:100vh}
+.topbar{background:#fff;padding:11px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #E5E7EB;position:sticky;top:0;z-index:100}
+.tb-title{font-size:18px;font-weight:600;color:var(--dark)}.tb-sub{font-size:11px;color:#9CA3AF;margin-top:1px}
+.tb-right{display:flex;align-items:center;gap:10px}
+.search-wrap{display:flex;align-items:center;gap:7px;background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;padding:6px 12px;min-width:200px}
+.search-wrap input{border:none;outline:none;background:transparent;font-size:12px;color:#111;width:100%}
+.content{padding:20px 24px}
+/* grids */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+/* cards */
+.card{background:#fff;border-radius:11px;border:1px solid #E5E7EB;padding:16px}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:11px;font-weight:600;color:#9CA3AF;letter-spacing:.6px;text-transform:uppercase}
+.card-action{font-size:12px;color:var(--blue);cursor:pointer;font-weight:500;background:none;border:none;padding:0}
+/* metrics */
+.met{background:#fff;border-radius:11px;border:1px solid #E5E7EB;padding:15px 16px}
+.met-l{font-size:10px;color:#9CA3AF;letter-spacing:.6px;text-transform:uppercase;margin-bottom:5px}
+.met-v{font-size:26px;font-weight:700;color:var(--dark)}
+.met-v.d{color:var(--err)}.met-v.w{color:var(--warn)}.met-v.g{color:var(--ok)}
+.met-s{font-size:11px;color:#9CA3AF;margin-top:3px}
+.met-s.d{color:var(--err)}.met-s.g{color:var(--ok)}.met-s.w{color:var(--warn)}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;color:#9CA3AF;font-weight:600;text-align:left;padding:0 0 9px;border-bottom:1px solid #F3F4F6;letter-spacing:.4px;text-transform:uppercase}
+td{padding:9px 0;border-bottom:1px solid #F9FAFB;font-size:12px;color:#374151;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FAFAFA}
+/* badges */
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px}
+.badge.critical{background:#FEF2F2;color:var(--err)}.badge.low{background:#FFFBEB;color:var(--warn)}
+.badge.ok{background:#F0FDF4;color:var(--ok)}.badge.info{background:#EFF6FF;color:var(--blue)}
+.badge.pending{background:#FFFBEB;color:var(--warn)}.badge.approved{background:#EFF6FF;color:var(--blue)}
+.badge.ordered{background:#F5F3FF;color:#7C3AED}.badge.received{background:#F0FDF4;color:var(--ok)}
+.badge.cancelled{background:#F9FAFB;color:#6B7280}
+.tag{display:inline-block;background:var(--lb);color:var(--blue);font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500}
+/* progress */
+.pbar{background:#F3F4F6;border-radius:4px;height:5px;overflow:hidden;min-width:60px}
+.pfill{height:100%;border-radius:4px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:.15s;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn-primary:hover:not(:disabled){background:var(--dark)}
+.btn-outline{background:#fff;color:#374151;border-color:#E5E7EB}.btn-outline:hover:not(:disabled){background:#F9FAFB}
+.btn-danger{background:#FEF2F2;color:var(--err);border-color:#FECACA}
+.btn-success{background:#F0FDF4;color:var(--ok);border-color:#BBF7D0}
+.btn-warn{background:#FFFBEB;color:var(--warn);border-color:#FDE68A}
+.btn-sm{padding:4px 10px;font-size:11px}
+/* forms */
+.form-group{margin-bottom:13px}
+.form-label{font-size:11px;font-weight:600;color:#374151;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.required{color:var(--err);font-size:11px}
+.form-input,.form-select,.form-textarea{width:100%;padding:8px 10px;border:1px solid #E5E7EB;border-radius:7px;font-size:12px;color:#111;outline:none;transition:.15s;background:#fff;font-family:inherit}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,95,163,.1)}
+.form-input.err,.form-select.err{border-color:var(--err)}
+.form-error{font-size:11px;color:var(--err);margin-top:3px}
+.form-hint{font-size:10px;color:#9CA3AF;margin-top:2px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.form-textarea{resize:vertical;min-height:60px}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:13px;padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-lg{max-width:640px}
+.modal-title{font-size:15px;font-weight:600;color:var(--dark);margin-bottom:16px}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid #E5E7EB}
+/* alerts */
+.alert-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #F9FAFB}
+.alert-item:last-child{border-bottom:none}
+.al-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.al-dot.critical{background:#FEF2F2}.al-dot.warning{background:#FFFBEB}.al-dot.info{background:#EFF6FF}
+.al-name{font-size:12px;font-weight:600;color:#111;margin-bottom:1px}
+.al-msg{font-size:11px;color:#6B7280}
+/* tabs */
+.tabs{display:flex;gap:0;border-bottom:2px solid #F3F4F6;margin-bottom:16px}
+.tab{padding:7px 15px;font-size:12px;font-weight:500;cursor:pointer;color:#6B7280;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+/* misc */
+.met,.ds-i,.cc,.card-title,th{cursor:help}
+.spinner{width:30px;height:30px;border:3px solid #E5E7EB;border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;margin:32px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:32px;color:#9CA3AF;font-size:13px}
+.reorder-box{background:#FFFBEB;border:1px solid #FDE68A;border-radius:9px;padding:13px;margin:12px 0}
+.reorder-box h4{font-size:12px;font-weight:600;color:var(--warn);margin-bottom:5px}
+.reorder-box p{font-size:12px;color:#374151;line-height:1.55}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.cc{background:#F9FAFB;border-radius:9px;padding:13px;border:2px solid transparent}
+.cc.win{border-color:var(--ok);background:#F0FDF4}
+.cc h4{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.cm{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:#374151;border-bottom:1px solid rgba(0,0,0,.04)}
+.cm:last-child{border-bottom:none}
+.cm span:last-child{font-weight:700;color:#111}
+.ds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:11px 0}
+.ds-i{background:#F9FAFB;border-radius:7px;padding:8px;text-align:center}
+.ds-l{font-size:10px;color:#6B7280;margin-bottom:2px}.ds-v{font-size:18px;font-weight:700}
+.fl{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#6B7280;margin-bottom:8px}
+.fl-dot{width:18px;height:3px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:middle}
+.tx-item{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #F3F4F6;font-size:11px}
+.tx-item:last-child{border-bottom:none}
+/* toast */
+.toast-wrap{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:7px}
+.toast{padding:10px 15px;border-radius:9px;font-size:12px;font-weight:500;box-shadow:0 4px 20px rgba(0,0,0,.18);animation:slide-in .2s ease;display:flex;align-items:center;gap:7px}
+.toast.success{background:#065F46;color:#fff}.toast.error{background:#7F1D1D;color:#fff}.toast.info{background:var(--dark);color:#fff}
+@keyframes slide-in{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+/* dummy data result */
+.dummy-result{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:13px;margin-top:12px}
+.dummy-result h4{font-size:12px;font-weight:600;color:var(--ok);margin-bottom:6px}
+/* supplier card */
+.sup-card{background:#F9FAFB;border-radius:9px;border:1px solid #E5E7EB;padding:14px;margin-bottom:10px}
+.sup-card-name{font-size:14px;font-weight:600;color:var(--dark);margin-bottom:4px}
+.sup-card-detail{font-size:11px;color:#6B7280;line-height:1.7}
+/* filter row */
+.filter-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap}
+/* delete confirm */
+.delete-confirm{background:#FEF2F2;border:1px solid #FECACA;border-radius:9px;padding:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="root"><div style="text-align:center;padding:50px;font-family:sans-serif;color:#6B7280">Loading SmartInv...</div></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback}=React;
+
+/* ── API ── */
+(function(){const f=window.fetch;window.fetch=function(u,o){return f(u,o).then(r=>{if(r.status===401&&String(u).indexOf('/api/auth/')<0&&window.__onUnauth)window.__onUnauth();return r;});};})();
+const api={
+  get: url=>fetch(url).then(r=>{if(!r.ok)throw new Error(r.statusText);return r.json()}),
+  post:(url,d)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json()),
+  put: (url,d)=>fetch(url,{method:'PUT', headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json()),
+  del: url=>fetch(url,{method:'DELETE'}).then(r=>r.json()),
+};
+
+/* ── Toasts ── */
+let _toast=null;
+function useToasts(){
+  const [toasts,setToasts]=useState([]);
+  const show=useCallback((msg,type='success')=>{
+    const id=Date.now();
+    setToasts(t=>[...t,{id,msg,type}]);
+    setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),3200);
+  },[]);
+  _toast=show;
+  return{toasts,show};
+}
+const toast=(m,t)=>_toast&&_toast(m,t);
+
+function ToastContainer({toasts}){
+  return <div className="toast-wrap">{toasts.map(t=>(
+    <div key={t.id} className={`toast ${t.type}`}>
+      <span>{t.type==='success'?'✓':t.type==='error'?'✗':'ℹ'}</span>{t.msg}
+    </div>
+  ))}</div>;
+}
+
+/* ── Helpers ── */
+const barCol=s=>({critical:'#DC2626',low:'#D97706',ok:'#16A34A'})[s]||'#9CA3AF';
+const fmtDate=(d,yr)=>{if(!d)return '—';const x=new Date(String(d).slice(0,10)+'T00:00:00');return isNaN(x)?'—':x.toLocaleDateString('en-GB',yr?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'});};
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().split('T')[0];};
+
+/* ── Sidebar ── */
+function Sidebar({page,setPage,rCount,user,onLogout}){
+  const nav=[
+    {id:'dashboard',icon:'⊞',label:'Dashboard'},
+    {id:'products', icon:'📦',label:'Products'},
+    {id:'forecast', icon:'📈',label:'Forecasting',badge:'New'},
+    {id:'reorders', icon:'🔄',label:'Reorder Queue',cnt:rCount},
+    {id:'scan',     icon:'📷',label:'Scan'},
+  ];
+  return(
+    <div className="sb">
+      <div className="sb-logo"><div className="sb-logo-n">SmartInv</div><div className="sb-logo-v">v3.0 — SME Edition</div></div>
+      <div className="sb-sec">Main</div>
+      {nav.map(n=>(
+        <div key={n.id} className={`sb-item${page===n.id?' on':''}`} onClick={()=>setPage(n.id)}>
+          <span className="sb-ic">{n.icon}</span>{n.label}
+          {n.badge&&<span className="sb-badge">{n.badge}</span>}
+          {n.cnt>0&&<span className="sb-cnt">{n.cnt}</span>}
+        </div>
+      ))}
+      <div className="sb-sec">Reports & Admin</div>
+      {[{id:'reports',icon:'📊',label:'Reports'},{id:'suppliers',icon:'🏭',label:'Suppliers'},...(user&&user.role==='admin'?[{id:'admin',icon:'🛡️',label:'Users & Audit'}]:[])].map(n=>(
+        <div key={n.id} className={`sb-item${page===n.id?' on':''}`} onClick={()=>setPage(n.id)}>
+          <span className="sb-ic">{n.icon}</span>{n.label}
+        </div>
+      ))}
+      <div className="sb-usr">
+        <div className="sb-av">{(user&&user.name?user.name:'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</div>
+        <div style={{minWidth:0}}><div className="sb-un">{user?user.name:''}</div><div className="sb-ur">{user?user.role:''} · <span style={{cursor:'pointer',textDecoration:'underline'}} onClick={onLogout}>Log out</span></div></div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Topbar ── */
+function Topbar({page,search,setSearch}){
+  const titles={dashboard:'Dashboard',products:'Products',forecast:'Forecasting',
+    reorders:'Reorder Queue',scan:'Scan & Data Entry',admin:'Users & Audit Log',reports:'Reports',suppliers:'Suppliers'};
+  return(
+    <div className="topbar">
+      <div><div className="tb-title">{titles[page]||page}</div><div className="tb-sub">SmartInv — Real-time inventory intelligence</div></div>
+      <div className="tb-right">
+        <div className="search-wrap">
+          <span style={{color:'#9CA3AF'}}>🔍</span>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products…"/>
+          {search&&<span style={{cursor:'pointer',color:'#9CA3AF',fontSize:12}} onClick={()=>setSearch('')}>✕</span>}
+        </div>
+        <div style={{width:32,height:32,background:'var(--lb)',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>🔔</div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ DASHBOARD ══════════════ */
+function Dashboard({setPage,setSelProduct}){
+  const [data,setData]=useState(null);
+  const [showCrit,setShowCrit]=useState(false);
+  useEffect(()=>{api.get('/api/dashboard').then(d=>{setData(d);if(d.critical&&d.critical.length)setShowCrit(true);}).catch(()=>setData({error:true}));},[]);
+  if(!data)return <div className="spinner"/>;
+  if(data.error)return <div className="empty">⚠ Cannot connect to backend. Make sure app.py is running.</div>;
+  const{metrics,alerts,stock_table}=data;const crit=data.critical||[];
+  return(
+    <div>
+      {showCrit&&crit.length>0&&<CriticalPopup items={crit} onClose={()=>setShowCrit(false)} onGo={pg=>{setShowCrit(false);setPage(pg);}}/>}
+      <div className="g4">
+        {[
+          {l:'Total SKUs',     v:metrics.total_skus,         s:'Across all categories', c:''},
+          {l:'Low Stock Alerts',v:metrics.low_stock_alerts,  s:metrics.low_stock_alerts>0?'Requires attention':'All good',c:metrics.low_stock_alerts>0?'d':'g'},
+          {l:'Reorders Pending',v:metrics.reorders_pending,  s:'Awaiting approval',     c:metrics.reorders_pending>0?'w':''},
+          {l:'Inventory Value', v:'£'+(metrics.inventory_value||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}),s:'At current stock',c:''},
+        ].map(m=>(
+          <div className="met" key={m.l}>
+            <div className="met-l">{m.l}</div>
+            <div className={`met-v ${m.c}`} style={{fontSize:m.l==='Inventory Value'?20:26}}>{m.v}</div>
+            <div className={`met-s ${m.c}`}>{m.s}</div>
+          </div>
+        ))}
+      </div>
+      <div className="g2">
+        <div className="card">
+          <div className="card-hdr">
+            <span className="card-title">Stock Levels</span>
+            <button className="card-action" onClick={()=>setPage('products')}>View all →</button>
+          </div>
+          <table><thead><tr><th>Product</th><th>In Stock</th><th>Level</th><th>Days</th><th>Status</th></tr></thead>
+          <tbody>{stock_table.map(p=>(
+            <tr key={p.id} style={{cursor:'pointer'}} onClick={()=>{setSelProduct(p);setPage('product-detail');}}>
+              <td><div style={{fontWeight:500,color:'var(--blue)',fontSize:12}}>{p.name}</div><div style={{fontSize:10,color:'#9CA3AF'}}>{p.sku}</div></td>
+              <td style={{fontWeight:600}}>{p.in_stock}</td>
+              <td><div className="pbar"><div className="pfill" style={{width:p.pct+'%',background:barCol(p.status)}}/></div></td>
+              <td style={{fontWeight:600,color:p.days_left<=5?'var(--err)':p.days_left<=14?'var(--warn)':'inherit'}}>{p.days_left}d</td>
+              <td><span className={`badge ${p.status}`}>{p.status}</span></td>
+            </tr>
+          ))}</tbody></table>
+        </div>
+        <div className="card">
+          <div className="card-hdr"><span className="card-title">Alerts</span></div>
+          {alerts.length===0?<div className="empty">No alerts — all stock levels OK 🎉</div>:
+            alerts.map((a,i)=>(
+              <div key={i} className="alert-item">
+                <div className={`al-dot ${a.level}`}>{a.level==='critical'?'❗':a.level==='warning'?'⚠️':'ℹ️'}</div>
+                <div><div className="al-name">{a.product}</div><div className="al-msg">{a.message}</div></div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ PRODUCTS ══════════════ */
+function Products({search,setSelProduct,setPage}){
+  const [products,setProducts]=useState(null);
+  const [category,setCategory]=useState('');
+  const [categories,setCategories]=useState([]);
+  const [showAdd,setShowAdd]=useState(false);
+  const load=()=>api.get('/api/products?q='+encodeURIComponent(search)+'&category='+encodeURIComponent(category)).then(setProducts);
+  useEffect(()=>{setProducts(null);load();},[search,category]);
+  useEffect(()=>{api.get('/api/categories').then(setCategories);},[]);
+  if(!products)return <div className="spinner"/>;
+  return(
+    <div>
+      <div className="filter-row">
+        <div>
+          <div style={{fontSize:11,fontWeight:600,color:'#374151',marginBottom:4}}>Category</div>
+          <select className="form-select" value={category} onChange={e=>setCategory(e.target.value)} style={{width:180}}>
+            <option value=''>All Categories</option>
+            {categories.map(c=><option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div style={{marginLeft:'auto',display:'flex',gap:9}}>
+          <a href="/api/products/export" download className="btn btn-outline" style={{textDecoration:'none'}}>⬇ Export CSV</a>
+          <button className="btn btn-outline" onClick={()=>printLabels(products)}>🖨 Print labels</button>
+          <button className="btn btn-primary" onClick={()=>setShowAdd(true)}>+ Add Product</button>
+        </div>
+      </div>
+      <div className="card">
+        <table><thead><tr>
+          <th>Product</th><th>Category</th><th>In Stock</th><th>Reorder Pt.</th>
+          <th>Level</th><th>Days Left</th><th>Status</th><th>Unit Cost</th><th></th>
+        </tr></thead><tbody>
+          {products.length===0&&<tr><td colSpan={9}><div className="empty">No products found</div></td></tr>}
+          {products.map(p=>(
+            <tr key={p.id}>
+              <td><div style={{fontWeight:500,color:'var(--blue)',cursor:'pointer'}} onClick={()=>{setSelProduct(p);setPage('product-detail');}}>{p.name}</div><div style={{fontSize:10,color:'#9CA3AF'}}>{p.sku}{p.barcode?' · '+p.barcode:''}</div></td>
+              <td><span className="tag">{p.category}</span></td>
+              <td style={{fontWeight:600}}>{p.in_stock}</td>
+              <td style={{color:'#9CA3AF'}}>{p.reorder_pt}</td>
+              <td style={{minWidth:80}}><div className="pbar"><div className="pfill" style={{width:p.pct+'%',background:barCol(p.status)}}/></div></td>
+              <td style={{fontWeight:600,color:p.days_left<=5?'var(--err)':p.days_left<=14?'var(--warn)':'inherit'}}>{p.days_left}d</td>
+              <td><span className={`badge ${p.status}`}>{p.status}</span></td>
+              <td>£{p.unit_cost.toFixed(2)}</td>
+              <td><button className="btn btn-outline btn-sm" onClick={()=>{setSelProduct(p);setPage('product-detail');}}>View</button></td>
+            </tr>
+          ))}
+        </tbody></table>
+      </div>
+      {showAdd&&<AddProductModal onClose={()=>setShowAdd(false)} onSave={()=>{setShowAdd(false);load();toast('Product added');}}/>}
+    </div>
+  );
+}
+
+/* ══════════════ PRODUCT DETAIL ══════════════ */
+function ProductDetail({product:init,onBack}){
+  const [product,setProduct]=useState(init);
+  const [forecast,setForecast]=useState(null);
+  const [method,setMethod]=useState('ml');
+  const [showEdit,setShowEdit]=useState(false);
+  const [stockModal,setStockModal]=useState(null);
+  const [showDummy,setShowDummy]=useState(false);
+  const [tab,setTab]=useState('overview');
+  const [txList,setTxList]=useState([]);
+  const [salesList,setSalesList]=useState([]);
+  const chartRef=useRef(null);
+
+  const loadProduct=()=>api.get('/api/products/'+product.id).then(setProduct);
+  const loadForecast=()=>{setForecast(null);api.get('/api/forecast/'+product.id+'?method='+method).then(setForecast);};
+  useEffect(()=>{loadForecast();},[product.id,method]);
+  useEffect(()=>{
+    if(tab==='transactions') api.get('/api/stock/transactions/'+product.id).then(setTxList);
+    if(tab==='sales') api.get('/api/stock/sales-history/'+product.id).then(setSalesList);
+  },[tab]);
+
+  useEffect(()=>{
+    if(!forecast||!chartRef.current)return;
+    const hist=forecast.historical||[];
+    const hDates=hist.map(h=>fmtDate(h.date));
+    const hVals=hist.map(h=>h.units);
+    const fVals=forecast.forecast.slice(0,16);
+    const fDates=forecast.dates.slice(0,16).map(d=>fmtDate(d));
+    const labels=[...hDates,...fDates];
+    const hData=[...hVals,...Array(fVals.length).fill(null)];
+    const fData=[...Array(hVals.length).fill(null),...fVals];
+    const c=new Chart(chartRef.current,{type:'line',data:{labels,datasets:[
+      {label:'Actual',data:hData,borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,.07)',fill:true,tension:.4,pointRadius:0,borderWidth:2},
+      {label:'Forecast',data:fData,borderColor:'#16A34A',borderDash:[5,4],tension:.4,pointRadius:0,borderWidth:2,fill:false},
+      {label:'Reorder pt.',data:Array(labels.length).fill(forecast.reorder_pt),borderColor:'#DC2626',borderDash:[3,3],pointRadius:0,borderWidth:1.5,fill:false},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:10},color:'#9CA3AF',maxTicksLimit:9},grid:{display:false}},
+              y:{ticks:{font:{size:10},color:'#9CA3AF'}}}}});
+    return()=>c.destroy();
+  },[forecast]);
+
+  const handleReorder=async()=>{
+    if(!forecast)return;
+    await api.post('/api/reorders',{product_id:product.id,quantity:forecast.reorder.suggested_qty,suggested_by:'system'});
+    toast('Reorder placed for '+forecast.reorder.suggested_qty+' units');
+  };
+
+  const st=product.status;
+  return(
+    <div>
+      <button className="btn btn-outline btn-sm" onClick={onBack} style={{marginBottom:14}}>← Back to Products</button>
+      <div className="g2">
+        <div className="card">
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:11}}>
+            <div>
+              <div style={{fontSize:18,fontWeight:700,color:'var(--dark)'}}>{product.name}</div>
+              <div style={{fontSize:12,color:'#6B7280',margin:'2px 0'}}>{product.sku} · {product.category}</div>
+              <span className="tag">{product.category}</span>
+            </div>
+            <div style={{display:'flex',gap:6}}>
+              <span className={`badge ${st}`}>{st==='critical'?'⚠ Critical':st==='low'?'⚠ Low':'✓ OK'}</span>
+              <button className="btn btn-outline btn-sm" onClick={()=>setShowEdit(true)}>Edit</button>
+            </div>
+          </div>
+          {product.description&&<p style={{fontSize:12,color:'#374151',marginBottom:10}}>{product.description}</p>}
+          {product.barcode&&<div style={{display:'flex',alignItems:'center',gap:12,margin:'6px 0 10px',padding:'8px 10px',background:'#F9FAFB',border:'1px solid #E5E7EB',borderRadius:8}}>
+            <Barcode value={product.barcode} height={40} width={1.6}/>
+            <button className="btn btn-outline btn-sm" onClick={()=>printLabels([product])}>🖨 Print label</button>
+          </div>}
+          <div className="ds">
+            {[[product.in_stock,'In Stock',st==='critical'?'var(--err)':st==='low'?'var(--warn)':'var(--ok)'],
+              [product.reorder_pt,'Reorder Pt.','var(--blue)'],
+              [product.days_left+'d','Days Left',product.days_left<=5?'var(--err)':product.days_left<=14?'var(--warn)':'inherit']
+            ].map(([v,l,c])=>(
+              <div className="ds-i" key={l}><div className="ds-l">{l}</div><div className="ds-v" style={{color:c}}>{v}</div></div>
+            ))}
+          </div>
+          <div style={{fontSize:11,color:'#6B7280',marginBottom:11,lineHeight:1.7}}>
+            <strong>Supplier:</strong> {product.supplier||'—'} &nbsp;|&nbsp;
+            <strong>Unit cost:</strong> £{product.unit_cost.toFixed(2)} &nbsp;|&nbsp;
+            <strong>Max stock:</strong> {product.max_stock}
+          </div>
+          {forecast&&forecast.reorder&&forecast.reorder.days_until_stockout<=12&&(
+            <div className="reorder-box">
+              <h4>⚡ Auto Reorder Suggestion</h4>
+              <p>Based on {forecast.method} forecast, stock will reach zero in <strong>{forecast.reorder.days_until_stockout} days</strong> at {forecast.reorder.daily_avg} units/day. Suggested order: <strong>{forecast.reorder.suggested_qty} units</strong>.</p>
+              <button className="btn btn-primary btn-sm" style={{marginTop:9}} onClick={handleReorder}>Place Reorder ↗</button>
+            </div>
+          )}
+          <div style={{marginTop:12}}>
+            <div style={{fontSize:10,fontWeight:600,color:'#9CA3AF',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:8}}>Quick Stock Update</div>
+            <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+              <button className="btn btn-success btn-sm" onClick={()=>setStockModal('restock')}>+ Restock</button>
+              <button className="btn btn-outline btn-sm"  onClick={()=>setStockModal('sale')}>− Record Sale</button>
+              <button className="btn btn-outline btn-sm"  onClick={()=>setStockModal('adjustment')}>Adjust</button>
+              <button className="btn btn-warn btn-sm"     onClick={()=>setShowDummy(true)}>🎲 Generate Dummy Data</button>
+            </div>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-hdr"><span className="card-title">Forecast Comparison</span></div>
+          {!forecast?<div className="spinner"/>:(
+            <div className="cg">
+              {[forecast.method==='Moving Average'?forecast:forecast.comparison,
+                forecast.method==='ML Regression'?forecast:forecast.comparison].map((f,i)=>{
+                const isActive=(i===0&&forecast.method==='Moving Average')||(i===1&&forecast.method==='ML Regression');
+                const otherAcc=(i===0?(forecast.method==='Moving Average'?forecast.comparison:forecast):(forecast.method==='ML Regression'?forecast.comparison:forecast)).metrics.accuracy;
+                const winner=f.metrics.accuracy>otherAcc;
+                return(
+                  <div key={f.method} className={`cc${winner?' win':''}`}>
+                    <h4>{f.method.replace('Moving Average','MA').replace('ML Regression','ML Reg.')}
+                      {winner&&<span style={{fontSize:9,background:'#D1FAE5',color:'var(--ok)',padding:'1px 5px',borderRadius:4}}>Better</span>}
+                      {isActive&&<span style={{fontSize:9,background:'#DBEAFE',color:'var(--blue)',padding:'1px 5px',borderRadius:4}}>Active</span>}
+                    </h4>
+                    {[['MAE',f.metrics.mae+' units'],['RMSE',f.metrics.rmse],['Accuracy',f.metrics.accuracy+'%'],['Speed','~'+f.metrics.speed_ms+'ms']].map(([k,v])=>(
+                      <div className="cm" key={k}><span>{k}</span><span>{v}</span></div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div style={{display:'flex',gap:7,marginTop:8}}>
+            <button className={`btn btn-sm${method==='ml'?' btn-primary':' btn-outline'}`} onClick={()=>setMethod('ml')}>ML Model</button>
+            <button className={`btn btn-sm${method==='ma'?' btn-primary':' btn-outline'}`} onClick={()=>setMethod('ma')}>Moving Avg</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="card" style={{marginBottom:16}}>
+        <div className="card-hdr">
+          <span className="card-title">30-Day Demand Forecast</span>
+          <button className="btn btn-outline btn-sm" onClick={loadForecast}>↺ Refresh</button>
+        </div>
+        <div className="fl">
+          <span><span className="fl-dot" style={{background:'#2563EB',display:'inline-block'}}/>Actual</span>
+          <span><span className="fl-dot" style={{background:'#16A34A',display:'inline-block'}}/>Forecast</span>
+          <span><span className="fl-dot" style={{background:'#DC2626',display:'inline-block'}}/>Reorder point</span>
+        </div>
+        {!forecast?<div style={{height:200}}><div className="spinner"/></div>:(
+          <div style={{height:210,position:'relative'}}><canvas ref={chartRef}/></div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="tabs">
+          {[['overview','Overview'],['transactions','Transaction History'],['sales','Sales History']].map(([id,lbl])=>(
+            <div key={id} className={`tab${tab===id?' on':''}`} onClick={()=>setTab(id)}>{lbl}</div>
+          ))}
+        </div>
+        {tab==='overview'&&(
+          <div style={{fontSize:12,color:'#374151',lineHeight:1.8}}>
+            <div><strong>Full Name:</strong> {product.name}</div>
+            <div><strong>SKU:</strong> {product.sku}</div>
+            <div><strong>Barcode:</strong> {product.barcode||'—'}</div>
+            <div><strong>Category:</strong> {product.category}</div>
+            <div><strong>Supplier:</strong> {product.supplier||'—'}</div>
+            <div><strong>Description:</strong> {product.description||'—'}</div>
+            <div><strong>Unit Cost:</strong> £{product.unit_cost.toFixed(2)}</div>
+            <div><strong>Max Stock:</strong> {product.max_stock} units</div>
+            <div><strong>Current Value:</strong> £{(product.in_stock*product.unit_cost).toFixed(2)}</div>
+          </div>
+        )}
+        {tab==='transactions'&&(
+          txList.length===0?<div className="empty">No transactions yet</div>:
+          txList.map(tx=>(
+            <div key={tx.id} className="tx-item">
+              <div style={{display:'flex',alignItems:'center',gap:8}}>
+                <span className={`badge ${tx.type==='restock'?'ok':tx.type==='sale'?'low':'info'}`} style={{fontSize:9}}>
+                  {tx.type==='restock'?'▲ Restock':tx.type==='sale'?'▼ Sale':'⟳ Adj'}
+                </span>
+                <span style={{fontWeight:500}}>{tx.quantity>0?'+':''}{tx.quantity} units</span>
+                {tx.note&&<span style={{color:'#6B7280'}}>{tx.note}</span>}
+              </div>
+              <div style={{color:'#9CA3AF'}}>{tx.created_at.slice(0,16)}</div>
+            </div>
+          ))
+        )}
+        {tab==='sales'&&(
+          salesList.length===0?<div className="empty">No sales history yet — use "Generate Dummy Data" to add some</div>:
+          <div>
+            <div style={{fontSize:11,color:'#9CA3AF',marginBottom:10}}>Showing last 90 days of daily sales</div>
+            {salesList.map(s=>(
+              <div key={s.id} className="tx-item">
+                <div style={{fontWeight:500}}>{fmtDate(s.sale_date)}</div>
+                <div style={{color:'var(--blue)',fontWeight:600}}>{s.units_sold} units sold</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {showEdit&&<EditProductModal product={product} onClose={()=>setShowEdit(false)} onSave={()=>{setShowEdit(false);loadProduct();toast('Product updated');}}/>}
+      {stockModal&&<StockUpdateModal product={product} type={stockModal} onClose={()=>setStockModal(null)} onSave={()=>{setStockModal(null);loadProduct();toast('Stock updated');}}/>}
+      {showDummy&&<DummyDataModal product={product} onClose={()=>setShowDummy(false)} onSave={()=>{setShowDummy(false);loadForecast();toast('Dummy data generated','info');}}/>}
+    </div>
+  );
+}
+
+/* ══════════════ FORECASTING PAGE ══════════════ */
+function ForecastPage(){
+  const [products,setProducts]=useState([]);
+  const [selId,setSelId]=useState(null);
+  const [method,setMethod]=useState('ml');
+  const [forecast,setForecast]=useState(null);
+  const chartRef=useRef(null);
+  const compRef=useRef(null);
+  useEffect(()=>{api.get('/api/products').then(ps=>{setProducts(ps);if(ps.length)setSelId(ps[0].id);});},[]);
+  useEffect(()=>{if(!selId)return;setForecast(null);api.get('/api/forecast/'+selId+'?method='+method).then(setForecast);},[selId,method]);
+  useEffect(()=>{
+    if(!forecast||!chartRef.current)return;
+    const hist=forecast.historical||[];
+    const hVals=hist.map(h=>h.units);
+    const fVals=forecast.forecast;
+    const labels=[...Array(hist.length).fill(0).map((_,i)=>'-'+(hist.length-i)+'d'),...Array(fVals.length).fill(0).map((_,i)=>'+'+(i+1)+'d')];
+    const c=new Chart(chartRef.current,{type:'line',data:{labels,datasets:[
+      {label:'Actual',data:[...hVals,...Array(fVals.length).fill(null)],borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,.07)',fill:true,tension:.4,pointRadius:0,borderWidth:2},
+      {label:'Forecast',data:[...Array(hVals.length).fill(null),...fVals],borderColor:'#16A34A',borderDash:[5,4],tension:.4,pointRadius:0,borderWidth:2,fill:false},
+      {label:'Reorder',data:Array(labels.length).fill(forecast.reorder_pt),borderColor:'#DC2626',borderDash:[3,3],pointRadius:0,borderWidth:1.5,fill:false},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:10},color:'#9CA3AF',maxTicksLimit:12},grid:{display:false}},
+              y:{ticks:{font:{size:10},color:'#9CA3AF'}}}}});
+    return()=>c.destroy();
+  },[forecast]);
+  useEffect(()=>{
+    if(!forecast||!compRef.current)return;
+    const ma=forecast.method==='Moving Average'?forecast:forecast.comparison;
+    const ml=forecast.method==='ML Regression'?forecast:forecast.comparison;
+    const c=new Chart(compRef.current,{type:'bar',data:{labels:['MAE','RMSE','Stockout Risk (days)'],datasets:[
+      {label:'Moving Average',data:[ma.metrics.mae,ma.metrics.rmse,3.2],backgroundColor:'rgba(37,99,235,.65)',borderRadius:5},
+      {label:'ML Regression', data:[ml.metrics.mae,ml.metrics.rmse,1.1],backgroundColor:'rgba(22,163,74,.65)', borderRadius:5},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:11}}},
+      scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{font:{size:10},color:'#9CA3AF'},beginAtZero:true}}}});
+    return()=>c.destroy();
+  },[forecast]);
+  const prod=products.find(p=>p.id===selId);
+  return(
+    <div>
+      <ForecastExplainer/>
+      <div style={{display:'flex',gap:12,marginBottom:16,alignItems:'flex-end',flexWrap:'wrap'}}>
+        <div><div style={{fontSize:11,fontWeight:600,color:'#374151',marginBottom:4}}>Product</div>
+          <select className="form-select" value={selId||''} onChange={e=>setSelId(+e.target.value)} style={{width:220}}>
+            {products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </div>
+        <div><div style={{fontSize:11,fontWeight:600,color:'#374151',marginBottom:4}}>Method</div>
+          <div style={{display:'flex',gap:7}}>
+            <button className={`btn${method==='ml'?' btn-primary':' btn-outline'}`} onClick={()=>setMethod('ml')}>ML Regression</button>
+            <button className={`btn${method==='ma'?' btn-primary':' btn-outline'}`} onClick={()=>setMethod('ma')}>Moving Average</button>
+          </div>
+        </div>
+      </div>
+      {!forecast?<div className="spinner"/>:(
+        <>
+          <div className="g4" style={{marginBottom:16}}>
+            {[['Daily Avg',forecast.daily_avg+' units',''],['MAE',forecast.metrics.mae+' units',''],
+              ['RMSE',forecast.metrics.rmse,''],['Accuracy',forecast.metrics.accuracy+'%','g']].map(([l,v,c])=>(
+              <div className="met" key={l}><div className="met-l">{l}</div><div className={`met-v ${c}`} style={{fontSize:20}}>{v}</div><div className="met-s">{forecast.method}</div></div>
+            ))}
+          </div>
+          <div className="card" style={{marginBottom:16,background:'#F0F7FF',borderColor:'#BFDBFE'}}>
+            <div style={{fontSize:13,color:'#1F3864',lineHeight:1.7}}>
+              <strong>In plain English:</strong> based on past sales, {prod&&prod.name} is expected to sell about <strong>{forecast.daily_avg} units a day</strong> (roughly <strong>{Math.round(forecast.daily_avg*30)} units</strong> over the next 30 days). You have <strong>{forecast.in_stock}</strong> in stock, which lasts about <strong>{forecast.reorder.days_until_stockout} days</strong>{forecast.reorder.days_until_stockout<=14?'. Reorder soon – about '+forecast.reorder.suggested_qty+' units.':'. No reorder is needed yet.'}
+            </div>
+          </div>
+          {forecast.reorder&&forecast.reorder.days_until_stockout<=14&&(
+            <div className="reorder-box" style={{marginBottom:16}}>
+              <h4>⚡ Forecast Alert — {prod&&prod.name}</h4>
+              <p>Projected stockout in <strong>{forecast.reorder.days_until_stockout} days</strong> at {forecast.reorder.daily_avg} units/day. Recommended reorder: <strong>{forecast.reorder.suggested_qty} units</strong>.</p>
+            </div>
+          )}
+          <div className="card" style={{marginBottom:16}}>
+            <div className="card-hdr"><span className="card-title">Demand Forecast — {prod&&prod.name}</span></div>
+            <div className="fl">
+              <span><span className="fl-dot" style={{background:'#2563EB',display:'inline-block'}}/>Actual</span>
+              <span><span className="fl-dot" style={{background:'#16A34A',display:'inline-block'}}/>Forecast</span>
+              <span><span className="fl-dot" style={{background:'#DC2626',display:'inline-block'}}/>Reorder pt.</span>
+            </div>
+            <div style={{height:260,position:'relative'}}><canvas ref={chartRef}/></div>
+          </div>
+          <div className="g2">
+            <div className="card"><div className="card-hdr"><span className="card-title">Method Comparison</span></div>
+              <div style={{height:200,position:'relative'}}><canvas ref={compRef}/></div>
+            </div>
+            <div className="card"><div className="card-hdr"><span className="card-title">Head-to-Head</span></div>
+              <div className="cg">
+                {[forecast.method==='Moving Average'?forecast:forecast.comparison,
+                  forecast.method==='ML Regression'?forecast:forecast.comparison].map((f,i)=>{
+                  const other=(i===0?(forecast.method==='Moving Average'?forecast.comparison:forecast):(forecast.method==='ML Regression'?forecast.comparison:forecast));
+                  return(
+                    <div key={f.method} className={`cc${f.metrics.accuracy>other.metrics.accuracy?' win':''}`}>
+                      <h4>{i===0?'Moving Avg':'ML Regression'}{f.metrics.accuracy>other.metrics.accuracy&&<span style={{fontSize:9,background:'#D1FAE5',color:'var(--ok)',padding:'1px 5px',borderRadius:4}}>Better</span>}</h4>
+                      {[['MAE',f.metrics.mae+'u'],['RMSE',f.metrics.rmse],['Accuracy',f.metrics.accuracy+'%'],['Speed','~'+f.metrics.speed_ms+'ms']].map(([k,v])=>(
+                        <div className="cm" key={k}><span>{k}</span><span>{v}</span></div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ══════════════ REORDERS ══════════════ */
+function Reorders(){
+  const [reorders,setReorders]=useState(null);
+  const load=()=>api.get('/api/reorders').then(setReorders);
+  useEffect(()=>{load();},[]);
+  const upd=async(id,st)=>{await api.put('/api/reorders/'+id,{status:st});toast('Reorder '+st);load();};
+  const actions={pending:[['Approve','approved'],['Cancel','cancelled']],approved:[['Mark Ordered','ordered']],ordered:[['Mark Received','received']],received:[],cancelled:[]};
+  if(!reorders)return <div className="spinner"/>;
+  return(
+    <div className="card">
+      {reorders.length===0?<div className="empty">No reorders</div>:(
+        <table><thead><tr><th>Product</th><th>SKU</th><th>Qty</th><th>Stock</th><th>By</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>{reorders.map(r=>(
+          <tr key={r.id}>
+            <td style={{fontWeight:500}}>{r.name}</td>
+            <td style={{color:'#9CA3AF',fontSize:11}}>{r.sku}</td>
+            <td style={{fontWeight:700,color:'var(--blue)'}}>{r.quantity}</td>
+            <td style={{fontWeight:600,color:r.in_stock<=r.reorder_pt?'var(--err)':'inherit'}}>{r.in_stock}</td>
+            <td style={{color:'#6B7280'}}>{r.suggested_by}</td>
+            <td><span className={`badge ${r.status}`}>{r.status}</span></td>
+            <td style={{color:'#9CA3AF',fontSize:11}}>{fmtDate(r.created_at,true)}</td>
+            <td><div style={{display:'flex',gap:5}}>{(actions[r.status]||[]).map(([lbl,st])=>(
+              <button key={st} className={`btn btn-sm${st==='approved'?' btn-primary':st==='ordered'?' btn-primary':st==='received'?' btn-success':' btn-outline'}`} onClick={()=>upd(r.id,st)}>{lbl}</button>
+            ))}</div></td>
+          </tr>
+        ))}</tbody></table>
+      )}
+    </div>
+  );
+}
+
+/* ══════════════ REPORTS ══════════════ */
+function Reports(){
+  const [data,setData]=useState(null);
+  const trendRef=useRef(null);
+  const catRef=useRef(null);
+  useEffect(()=>{api.get('/api/reports/summary').then(setData);},[]);
+  useEffect(()=>{
+    if(!data||!trendRef.current)return;
+    const c=new Chart(trendRef.current,{type:'bar',data:{labels:data.daily_trend.map(r=>fmtDate(r.sale_date)),datasets:[{label:'Units',data:data.daily_trend.map(r=>r.units),backgroundColor:'rgba(46,95,163,.7)',borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},color:'#9CA3AF'},grid:{display:false}},y:{ticks:{font:{size:10},color:'#9CA3AF'}}}}});
+    return()=>c.destroy();
+  },[data]);
+  useEffect(()=>{
+    if(!data||!catRef.current)return;
+    const c=new Chart(catRef.current,{type:'doughnut',data:{labels:data.categories.map(c=>c.category),datasets:[{data:data.categories.map(c=>c.value),backgroundColor:['#2563EB','#16A34A','#D97706','#DC2626','#7C3AED'],borderWidth:0,hoverOffset:6}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:11}}}}});
+    return()=>c.destroy();
+  },[data]);
+  if(!data)return <div className="spinner"/>;
+  return(
+    <div>
+      <div className="g3">
+        {[['Inventory Value','£'+data.inventory_value.toLocaleString('en-GB',{minimumFractionDigits:2}),'At current stock levels',''],
+          ['Total Units',data.total_units,'Across all products',''],
+          ['Low Stock Items',data.low_stock_count,'At or below reorder pt.',data.low_stock_count>0?'d':'g']].map(([l,v,s,c])=>(
+          <div className="met" key={l}><div className="met-l">{l}</div><div className={`met-v ${c}`} style={{fontSize:20}}>{v}</div><div className={`met-s ${c}`}>{s}</div></div>
+        ))}
+      </div>
+      <div className="g2">
+        <div className="card"><div className="card-hdr"><span className="card-title">Daily Sales Trend — Last 14 Days</span></div><div style={{height:200,position:'relative'}}><canvas ref={trendRef}/></div></div>
+        <div className="card"><div className="card-hdr"><span className="card-title">Stock Value by Category</span></div><div style={{height:200,position:'relative'}}><canvas ref={catRef}/></div></div>
+      </div>
+      <div className="g2">
+        <div className="card"><div className="card-hdr"><span className="card-title">Top 5 Products — Last 30 Days</span></div>
+          <table><thead><tr><th>#</th><th>Product</th><th>Category</th><th>Units Sold</th></tr></thead>
+          <tbody>{data.top_products.map((p,i)=>(
+            <tr key={p.sku}><td style={{fontWeight:700,color:'#9CA3AF'}}>{i+1}</td><td style={{fontWeight:500}}>{p.name}</td><td><span className="tag">{p.category}</span></td><td style={{fontWeight:700,color:'var(--blue)'}}>{p.total_sold}</td></tr>
+          ))}</tbody></table>
+        </div>
+        <div className="card"><div className="card-hdr"><span className="card-title">Category Breakdown</span></div>
+          <table><thead><tr><th>Category</th><th>Products</th><th>Units</th><th>Value</th></tr></thead>
+          <tbody>{data.categories.map(c=>(
+            <tr key={c.category}><td><span className="tag">{c.category}</span></td><td>{c.count}</td><td style={{fontWeight:500}}>{c.total_stock}</td><td style={{fontWeight:700,color:'var(--blue)'}}>£{(c.value||0).toFixed(2)}</td></tr>
+          ))}</tbody></table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ SUPPLIERS ══════════════ */
+function Suppliers(){
+  const [suppliers,setSuppliers]=useState(null);
+  const [showAdd,setShowAdd]=useState(false);
+  const [editSup,setEditSup]=useState(null);
+  const [delSup,setDelSup]=useState(null);
+  const load=()=>api.get('/api/suppliers').then(setSuppliers);
+  useEffect(()=>{load();},[]);
+
+  const handleDelete=async()=>{
+    await api.del('/api/suppliers/'+delSup.id);
+    setDelSup(null);load();toast('Supplier deleted');
+  };
+
+  if(!suppliers)return <div className="spinner"/>;
+  return(
+    <div>
+      <div style={{display:'flex',justifyContent:'flex-end',marginBottom:14}}>
+        <button className="btn btn-primary" onClick={()=>setShowAdd(true)}>+ Add Supplier</button>
+      </div>
+      <div className="card">
+        {suppliers.length===0?<div className="empty">No suppliers yet — click "+ Add Supplier" to add one</div>:(
+          <table><thead><tr><th>Supplier</th><th>Contact</th><th>Email</th><th>Phone</th><th>Lead Time</th><th>Products</th><th>Notes</th><th></th></tr></thead>
+          <tbody>{suppliers.map(s=>(
+            <tr key={s.id}>
+              <td style={{fontWeight:600}}>{s.name}</td>
+              <td style={{color:'#374151'}}>{s.contact||'—'}</td>
+              <td style={{color:'var(--blue)',fontSize:11}}>{s.email||'—'}</td>
+              <td style={{color:'#374151',fontSize:11}}>{s.phone||'—'}</td>
+              <td><span className="badge info">{s.lead_time} days</span></td>
+              <td style={{fontWeight:600}}>{s.product_count}</td>
+              <td style={{color:'#9CA3AF',fontSize:11,maxWidth:150}}>{s.notes||'—'}</td>
+              <td><div style={{display:'flex',gap:6}}>
+                <button className="btn btn-outline btn-sm" onClick={()=>setEditSup(s)}>Edit</button>
+                {window.__role==='admin'&&<button className="btn btn-danger btn-sm" onClick={()=>setDelSup(s)}>Delete</button>}
+              </div></td>
+            </tr>
+          ))}</tbody></table>
+        )}
+      </div>
+      {showAdd&&<SupplierModal onClose={()=>setShowAdd(false)} onSave={()=>{setShowAdd(false);load();toast('Supplier added');}}/>}
+      {editSup&&<SupplierModal supplier={editSup} onClose={()=>setEditSup(null)} onSave={()=>{setEditSup(null);load();toast('Supplier updated');}}/>}
+      {delSup&&(
+        <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)setDelSup(null);}}>
+          <div className="modal">
+            <div className="modal-title">Delete Supplier</div>
+            <p style={{fontSize:13,color:'#374151',marginBottom:12}}>Are you sure you want to delete <strong>{delSup.name}</strong>? This will not delete associated products but will clear their supplier field.</p>
+            <div className="delete-confirm">
+              <div style={{fontSize:12,fontWeight:600,color:'var(--err)',marginBottom:4}}>⚠ This cannot be undone</div>
+              <div style={{fontSize:11,color:'#374151'}}>{delSup.product_count} product(s) currently linked to this supplier.</div>
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-outline" onClick={()=>setDelSup(null)}>Cancel</button>
+              <button className="btn btn-danger" onClick={handleDelete}>Delete Supplier</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ══════════════ MODALS ══════════════ */
+
+// Supplier Modal (Add + Edit)
+function SupplierModal({supplier,onClose,onSave}){
+  const [form,setForm]=useState(supplier||{name:'',contact:'',email:'',phone:'',lead_time:3,notes:''});
+  const [err,setErr]=useState('');
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const handleSave=async()=>{
+    if(!form.name.trim()){setErr('Supplier name is required');return;}
+    const res=supplier
+      ?await api.put('/api/suppliers/'+supplier.id,form)
+      :await api.post('/api/suppliers',form);
+    if(res.error){setErr(res.error);return;}
+    onSave();
+  };
+  return(
+    <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal">
+        <div className="modal-title">{supplier?'Edit Supplier':'Add New Supplier'}</div>
+        <div className="form-group">
+          <label className="form-label">Name <span className="required">*</span></label>
+          <input className={`form-input${err&&!form.name?' err':''}`} value={form.name} onChange={e=>set('name',e.target.value)} placeholder="e.g. TechSupply Ltd"/>
+        </div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Contact Person</label><input className="form-input" value={form.contact} onChange={e=>set('contact',e.target.value)} placeholder="Full name"/></div>
+          <div className="form-group"><label className="form-label">Lead Time (days)</label><input className="form-input" type="number" min="1" value={form.lead_time} onChange={e=>set('lead_time',+e.target.value)}/></div>
+        </div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Email</label><input className="form-input" type="email" value={form.email} onChange={e=>set('email',e.target.value)} placeholder="orders@supplier.co.uk"/></div>
+          <div className="form-group"><label className="form-label">Phone</label><input className="form-input" value={form.phone} onChange={e=>set('phone',e.target.value)} placeholder="020 7946 0000"/></div>
+        </div>
+        <div className="form-group"><label className="form-label">Notes</label><textarea className="form-textarea" value={form.notes} onChange={e=>set('notes',e.target.value)} placeholder="Any notes about this supplier…"/></div>
+        {err&&<div className="form-error">{err}</div>}
+        <div className="modal-actions">
+          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSave}>{supplier?'Save Changes':'Add Supplier'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Add Product Modal
+function AddProductModal({onClose,onSave,initialBarcode}){
+  const [form,setForm]=useState({name:'',sku:'',category:'Electronics',description:'',in_stock:0,reorder_pt:10,max_stock:100,unit_cost:'',supplier:'',barcode:initialBarcode||''});
+  const [suppliers,setSuppliers]=useState([]);
+  const [errors,setErrors]=useState({});
+  useEffect(()=>{api.get('/api/suppliers').then(setSuppliers);},[]);
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+
+  const validate=()=>{
+    const e={};
+    if(!form.name.trim())         e.name='Product name is required';
+    if(!form.sku.trim())          e.sku='SKU is required';
+    if(!form.unit_cost)           e.unit_cost='Unit cost is required';
+    else if(isNaN(+form.unit_cost)||+form.unit_cost<=0) e.unit_cost='Unit cost must be greater than £0.00';
+    return e;
+  };
+
+  const handleSave=async()=>{
+    const e=validate();
+    if(Object.keys(e).length>0){setErrors(e);return;}
+    const res=await api.post('/api/products',{...form,unit_cost:+form.unit_cost});
+    if(res.error){setErrors({general:res.error});return;}
+    onSave();
+  };
+
+  return(
+    <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal modal-lg">
+        <div className="modal-title">Add New Product</div>
+        <div className="form-row">
+          <div className="form-group">
+            <label className="form-label">Name <span className="required">*</span></label>
+            <input className={`form-input${errors.name?' err':''}`} value={form.name} onChange={e=>set('name',e.target.value)} placeholder="e.g. Wireless Headphones"/>
+            {errors.name&&<div className="form-error">{errors.name}</div>}
+          </div>
+          <div className="form-group">
+            <label className="form-label">SKU <span className="required">*</span></label>
+            <input className={`form-input${errors.sku?' err':''}`} value={form.sku} onChange={e=>set('sku',e.target.value)} placeholder="e.g. EL-0041"/>
+            {errors.sku&&<div className="form-error">{errors.sku}</div>}
+          </div>
+        </div>
+        <div className="form-row">
+          <div className="form-group">
+            <label className="form-label">Category</label>
+            <select className="form-select" value={form.category} onChange={e=>set('category',e.target.value)}>
+              {['Electronics','Home & Office','Stationery','Kitchen','Other'].map(c=><option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label">
+              Unit Cost (£) <span className="required">*</span>
+            </label>
+            <input className={`form-input${errors.unit_cost?' err':''}`} type="number" min="0.01" step="0.01" value={form.unit_cost} onChange={e=>set('unit_cost',e.target.value)} placeholder="e.g. 29.99"/>
+            {errors.unit_cost?<div className="form-error">{errors.unit_cost}</div>:<div className="form-hint">Must be greater than £0.00</div>}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Supplier</label>
+          <select className="form-select" value={form.supplier} onChange={e=>set('supplier',e.target.value)}>
+            <option value=''>— Select a supplier —</option>
+            {suppliers.map(s=><option key={s.id} value={s.name}>{s.name} ({s.lead_time}d lead time)</option>)}
+          </select>
+          <div className="form-hint">Add new suppliers from the Suppliers tab</div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Barcode</label>
+          <div style={{display:'flex',gap:8}}>
+            <input className="form-input" value={form.barcode} onChange={e=>set('barcode',e.target.value)} placeholder="Leave blank to auto-generate, or scan one"/>
+          </div>
+          <div className="form-hint">Every product gets its own barcode automatically if this is left empty.</div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Description</label>
+          <textarea className="form-textarea" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="Brief product description…"/>
+        </div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">In Stock</label><input className="form-input" type="number" min="0" value={form.in_stock} onChange={e=>set('in_stock',+e.target.value)}/></div>
+          <div className="form-group"><label className="form-label">Reorder Point</label><input className="form-input" type="number" min="0" value={form.reorder_pt} onChange={e=>set('reorder_pt',+e.target.value)}/></div>
+        </div>
+        <div className="form-group"><label className="form-label">Max Stock</label><input className="form-input" type="number" min="0" value={form.max_stock} onChange={e=>set('max_stock',+e.target.value)} style={{width:'calc(50% - 5.5px)'}}/></div>
+        {errors.general&&<div className="form-error">{errors.general}</div>}
+        <div className="modal-actions">
+          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSave}>Add Product</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Edit Product Modal
+function EditProductModal({product,onClose,onSave}){
+  const [form,setForm]=useState({name:product.name,category:product.category,description:product.description||'',reorder_pt:product.reorder_pt,max_stock:product.max_stock,unit_cost:product.unit_cost,supplier:product.supplier||''});
+  const [suppliers,setSuppliers]=useState([]);
+  const [errors,setErrors]=useState({});
+  useEffect(()=>{api.get('/api/suppliers').then(setSuppliers);},[]);
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const handleSave=async()=>{
+    const e={};
+    if(!form.unit_cost||isNaN(+form.unit_cost)||+form.unit_cost<=0) e.unit_cost='Unit cost must be greater than £0.00';
+    if(Object.keys(e).length>0){setErrors(e);return;}
+    const res=await api.put('/api/products/'+product.id,{...form,unit_cost:+form.unit_cost});
+    if(res.error){setErrors({general:res.error});return;}
+    onSave();
+  };
+  return(
+    <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal modal-lg">
+        <div className="modal-title">Edit — {product.name}</div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Name</label><input className="form-input" value={form.name} onChange={e=>set('name',e.target.value)}/></div>
+          <div className="form-group">
+            <label className="form-label">Unit Cost (£) <span className="required">*</span></label>
+            <input className={`form-input${errors.unit_cost?' err':''}`} type="number" min="0.01" step="0.01" value={form.unit_cost} onChange={e=>set('unit_cost',e.target.value)}/>
+            {errors.unit_cost&&<div className="form-error">{errors.unit_cost}</div>}
+          </div>
+        </div>
+        <div className="form-row">
+          <div className="form-group">
+            <label className="form-label">Category</label>
+            <select className="form-select" value={form.category} onChange={e=>set('category',e.target.value)}>
+              {['Electronics','Home & Office','Stationery','Kitchen','Other'].map(c=><option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Supplier</label>
+            <select className="form-select" value={form.supplier} onChange={e=>set('supplier',e.target.value)}>
+              <option value=''>— Select a supplier —</option>
+              {suppliers.map(s=><option key={s.id} value={s.name}>{s.name}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="form-group"><label className="form-label">Description</label><textarea className="form-textarea" value={form.description} onChange={e=>set('description',e.target.value)}/></div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Reorder Point</label><input className="form-input" type="number" value={form.reorder_pt} onChange={e=>set('reorder_pt',+e.target.value)}/></div>
+          <div className="form-group"><label className="form-label">Max Stock</label><input className="form-input" type="number" value={form.max_stock} onChange={e=>set('max_stock',+e.target.value)}/></div>
+        </div>
+        {errors.general&&<div className="form-error">{errors.general}</div>}
+        <div className="modal-actions">
+          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSave}>Save Changes</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Stock Update Modal — with date picker for sales
+function StockUpdateModal({product,type,onClose,onSave}){
+  const [qty,setQty]=useState(1);
+  const [note,setNote]=useState('');
+  const [date,setDate]=useState(today());
+  const [err,setErr]=useState('');
+  const labels={restock:'Restock',sale:'Record Sale',adjustment:'Adjustment'};
+  const handleSave=async()=>{
+    if(qty<=0){setErr('Quantity must be greater than 0');return;}
+    const q=type==='sale'?-Math.abs(qty):type==='restock'?Math.abs(qty):qty;
+    const res=await api.post('/api/stock/update',{product_id:product.id,quantity:q,type,note,date});
+    if(res.error){setErr(res.error);return;}
+    onSave();
+  };
+  const newStock=type==='sale'?product.in_stock-Math.abs(qty):type==='restock'?product.in_stock+Math.abs(qty):product.in_stock+qty;
+  return(
+    <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal">
+        <div className="modal-title">{labels[type]} — {product.name}</div>
+        <div style={{fontSize:12,color:'#6B7280',marginBottom:13}}>Current stock: <strong>{product.in_stock} units</strong></div>
+        <div className="form-group">
+          <label className="form-label">Quantity</label>
+          <input className="form-input" type="number" min="1" value={qty} onChange={e=>setQty(Math.max(1,+e.target.value))}/>
+        </div>
+        {type==='sale'&&(
+          <div className="form-group">
+            <label className="form-label">Sale Date</label>
+            <input className="form-input" type="date" value={date} onChange={e=>setDate(e.target.value)}/>
+            <div className="form-hint">You can enter sales for any date — past or future</div>
+          </div>
+        )}
+        <div className="form-group">
+          <label className="form-label">Note (optional)</label>
+          <input className="form-input" value={note} onChange={e=>setNote(e.target.value)} placeholder={type==='restock'?'e.g. Weekly delivery':type==='sale'?'e.g. Online order':'e.g. Stock count correction'}/>
+        </div>
+        <div style={{background:'#F9FAFB',border:'1px solid #E5E7EB',borderRadius:8,padding:11,fontSize:12,color:'#374151',marginBottom:4}}>
+          New stock after update: <strong style={{color:Math.max(0,newStock)<=product.reorder_pt?'var(--err)':'var(--ok)'}}>{Math.max(0,newStock)} units</strong>
+          {Math.max(0,newStock)<=product.reorder_pt&&<span style={{color:'var(--warn)',marginLeft:8}}>⚠ Below reorder point</span>}
+        </div>
+        {err&&<div className="form-error" style={{marginBottom:8}}>{err}</div>}
+        <div className="modal-actions">
+          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={handleSave}>Confirm</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Dummy Data Modal
+function DummyDataModal({product,onClose,onSave}){
+  const [days,setDays]=useState(90);
+  const [loading,setLoading]=useState(false);
+  const [result,setResult]=useState(null);
+  const generate=async()=>{
+    setLoading(true);
+    const res=await api.post('/api/products/'+product.id+'/dummy-data',{days});
+    setLoading(false);
+    if(res.error){alert(res.error);return;}
+    setResult(res);
+  };
+  return(
+    <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal">
+        <div className="modal-title">🎲 Generate Dummy Sales Data</div>
+        <p style={{fontSize:13,color:'#374151',marginBottom:14}}>
+          This will generate realistic fake sales history for <strong>{product.name}</strong> so the forecasting model has data to work with.
+          Any existing sales history for this product will be replaced.
+        </p>
+        <div className="form-group">
+          <label className="form-label">Number of days to generate</label>
+          <select className="form-select" value={days} onChange={e=>setDays(+e.target.value)}>
+            <option value={30}>30 days (1 month)</option>
+            <option value={60}>60 days (2 months)</option>
+            <option value={90}>90 days (3 months) — recommended</option>
+            <option value={180}>180 days (6 months)</option>
+            <option value={365}>365 days (1 year)</option>
+          </select>
+          <div className="form-hint">More days = better ML forecast accuracy</div>
+        </div>
+        <div style={{background:'#F9FAFB',border:'1px solid #E5E7EB',borderRadius:8,padding:11,fontSize:12,color:'#374151',marginBottom:8}}>
+          <strong>How it works:</strong> The system estimates a realistic daily demand rate based on the product's unit cost (£{product.unit_cost.toFixed(2)}) and category ({product.category}), then applies weekly seasonality (higher on Mon–Tue, lower on weekends) and a gradual upward trend.
+        </div>
+        {result&&(
+          <div className="dummy-result">
+            <h4>✓ Generated successfully!</h4>
+            <div style={{fontSize:12,color:'#374151',lineHeight:1.7}}>
+              <div><strong>Days generated:</strong> {result.days}</div>
+              <div><strong>Total units:</strong> {result.total_units}</div>
+              <div><strong>Average daily demand:</strong> {result.avg_daily} units/day</div>
+            </div>
+          </div>
+        )}
+        <div className="modal-actions">
+          {result?<button className="btn btn-outline" onClick={onSave}>Done</button>:(
+            <>
+              <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+              <button className="btn btn-primary" onClick={generate} disabled={loading}>
+                {loading?'Generating…':'🎲 Generate Data'}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ BARCODES, SCANNING & CRITICAL POP-UP ══════════════ */
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function drawBarcode(el,value,height,width){
+  const o={height:height,width:width,fontSize:14,margin:6,displayValue:true};
+  try{JsBarcode(el,value,{...o,format:/^\d{13}$/.test(value)?'EAN13':'CODE128'});}
+  catch(e){try{JsBarcode(el,value,{...o,format:'CODE128'});}catch(_){}}
+}
+function Barcode({value,height=50,width=2}){
+  const ref=useRef(null);
+  useEffect(()=>{if(ref.current&&value)drawBarcode(ref.current,value,height,width);},[value]);
+  return <svg ref={ref}/>;
+}
+function printLabels(list){
+  const items=list.filter(p=>p.barcode);
+  if(!items.length){toast('No barcodes to print','error');return;}
+  const w=window.open('','_blank');
+  if(!w){toast('Please allow pop-ups to print labels','error');return;}
+  const cells=items.map(p=>{
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    drawBarcode(svg,p.barcode,50,2);
+    return '<div class="l"><div class="n">'+esc(p.name)+'</div>'+svg.outerHTML+'<div class="s">'+esc(p.sku)+' · £'+Number(p.unit_cost).toFixed(2)+'</div></div>';
+  }).join('');
+  w.document.write('<html><head><title>Barcode labels</title><style>body{font-family:Arial,sans-serif;margin:12px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.l{border:1px dashed #999;padding:8px;text-align:center;break-inside:avoid}.n{font-weight:bold;font-size:13px}.s{font-size:11px;color:#444}svg{max-width:100%}</style></head><body><div class="g">'+cells+'</div><script>window.onload=function(){window.print()}<\/script></body></html>');
+  w.document.close();
+}
+
+function CriticalPopup({items,onClose,onGo}){
+  return(
+    <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal modal-lg" style={{borderTop:'5px solid var(--err)'}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6}}>
+          <span style={{fontSize:26}}>🚨</span>
+          <div className="modal-title" style={{margin:0,color:'var(--err)'}}>Critical stock alert</div>
+        </div>
+        <p style={{fontSize:13,color:'#374151',marginBottom:12}}><strong>{items.length}</strong> {items.length>1?'products are':'product is'} critically low (at or below 60% of the reorder point) and need reordering now.</p>
+        <table><thead><tr><th>Product</th><th>In stock</th><th>Reorder pt.</th><th>Days left</th></tr></thead>
+        <tbody>{items.map(p=>(
+          <tr key={p.id}>
+            <td><div style={{fontWeight:600}}>{p.name}</div><div style={{fontSize:10,color:'#9CA3AF'}}>{p.sku}</div></td>
+            <td style={{fontWeight:700,color:'var(--err)'}}>{p.in_stock}</td>
+            <td>{p.reorder_pt}</td>
+            <td style={{fontWeight:600,color:'var(--err)'}}>{p.days_left}d</td>
+          </tr>
+        ))}</tbody></table>
+        <div className="modal-actions">
+          <button className="btn btn-outline" onClick={onClose}>Dismiss</button>
+          <button className="btn btn-outline" onClick={()=>onGo('products')}>View products</button>
+          <button className="btn btn-primary" onClick={()=>onGo('reorders')}>Go to reorder queue</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ScanPopup({d,onClose}){
+  const p=d.p,np=d.np||d.p;
+  const K={
+    lookup:{c:'#2E5FA3',i:'🔍',t:'Barcode scanned – product looked up'},
+    sale:{c:'#D97706',i:'➖',t:'Sale recorded'},
+    restock:{c:'#16A34A',i:'➕',t:'Stock received'},
+    missing:{c:'#DC2626',i:'❓',t:'Unknown barcode – nothing changed'},
+    error:{c:'#DC2626',i:'⚠️',t:'Action failed – nothing changed'}
+  }[d.kind];
+  const st=np&&np.status, when=d.kind==='sale'?'now':'still';
+  return(
+    <div onClick={onClose} style={{position:'fixed',top:78,left:'50%',transform:'translateX(-50%)',zIndex:9000,width:'min(460px,92vw)',background:'#fff',borderRadius:12,boxShadow:'0 12px 40px rgba(0,0,0,.28)',border:'2px solid '+K.c,overflow:'hidden',cursor:'pointer'}}>
+      <div style={{background:K.c,color:'#fff',padding:'10px 14px',display:'flex',alignItems:'center',gap:10,fontWeight:700,fontSize:14}}>
+        <span style={{fontSize:20}}>{K.i}</span><span style={{flex:1}}>{K.t}</span><span style={{fontSize:11,fontWeight:500,opacity:.9}}>{d.t}</span>
+      </div>
+      <div style={{padding:'12px 14px',fontSize:13,color:'#374151',lineHeight:1.65}}>
+        {d.kind==='missing'?(<div>No product has the code <strong>{d.code}</strong>. You can add it from the result panel.</div>):(
+          <div>
+            <div style={{fontSize:15,fontWeight:700,color:'#1F3864'}}>{p.name}</div>
+            <div style={{fontSize:12,color:'#6B7280'}}>SKU {p.sku} · Barcode {p.barcode}</div>
+            {d.kind==='sale'&&<div style={{marginTop:6}}><strong>Sold {d.n}</strong> unit{d.n>1?'s':''} on <strong>{fmtDate(d.date,true)}</strong>. Stock: {p.in_stock} → <strong>{np.in_stock}</strong></div>}
+            {d.kind==='sale'&&p.in_stock<d.n&&<div style={{color:'#D97706'}}>Only {p.in_stock} were in stock, so stock is now 0.</div>}
+            {d.kind==='restock'&&<div style={{marginTop:6}}><strong>Received {d.n}</strong> unit{d.n>1?'s':''}. Stock: {p.in_stock} → <strong>{np.in_stock}</strong></div>}
+            {d.kind==='lookup'&&<div style={{marginTop:6}}>In stock: <strong>{p.in_stock}</strong> · Reorder point: {p.reorder_pt} · Status: <strong>{p.status}</strong> · about {p.days_left} days left. No changes made.</div>}
+            {d.kind==='error'&&<div style={{marginTop:6,color:'#DC2626'}}>{d.msg}</div>}
+            {(d.kind==='sale'||d.kind==='restock')&&st&&st!=='ok'&&<div style={{marginTop:6,color:st==='critical'?'#DC2626':'#D97706',fontWeight:600}}>{st==='critical'?'⚠ Stock is '+when+' CRITICAL – reorder urgently.':'⚠ Stock is '+when+' at or below the reorder point.'}</div>}
+          </div>
+        )}
+        <div style={{fontSize:10,color:'#9CA3AF',marginTop:6}}>Click to dismiss · closes by itself in a few seconds</div>
+      </div>
+    </div>
+  );
+}
+
+function ScanPage({setSelProduct,setPage}){
+  const [mode,setMode]=useState('lookup');
+  const [qty,setQty]=useState(1);
+  const [date,setDate]=useState(today());
+  const [found,setFound]=useState(null);
+  const [missing,setMissing]=useState(null);
+  const [showAdd,setShowAdd]=useState(false);
+  const [log,setLog]=useState([]);
+  const inp=useRef(null);
+  const live=useRef({});live.current={mode,qty,date};
+  const [popup,setPopup]=useState(null);
+  const popTimer=useRef(null);
+  const pop=d=>{setPopup({...d,t:new Date().toLocaleTimeString('en-GB')});clearTimeout(popTimer.current);popTimer.current=setTimeout(()=>setPopup(null),4500);};
+  useEffect(()=>()=>clearTimeout(popTimer.current),[]);
+  const handle=async raw=>{
+    const c=String(raw||'').trim();
+    if(inp.current){inp.current.value='';inp.current.focus();}
+    if(!c)return;
+    let p=null;
+    try{p=await api.get('/api/products/barcode/'+encodeURIComponent(c));}catch(e){}
+    if(!p){setFound(null);setMissing(c);pop({kind:'missing',code:c});return;}
+    setMissing(null);setFound(p);
+    const md=live.current.mode,dt=live.current.date;
+    if(md==='lookup'){pop({kind:'lookup',p:p});return;}
+    const n=Math.max(1,parseInt(live.current.qty)||1);
+    const res=await api.post('/api/stock/update',{product_id:p.id,quantity:md==='sale'?-n:n,type:md,date:dt,note:'Barcode scan'});
+    if(res.error){toast(res.error,'error');pop({kind:'error',p:p,msg:res.error});return;}
+    let np={...p,in_stock:res.new_stock};
+    try{np=await api.get('/api/products/'+p.id);}catch(e){}
+    setFound(np);
+    pop({kind:md,p:p,np:np,n:n,date:dt});
+    setLog(l=>[{id:Date.now()+Math.random(),t:new Date().toLocaleTimeString('en-GB'),name:p.name,md:md,n:n,stock:res.new_stock},...l].slice(0,25));
+    
+  };
+  const modes=[['lookup','🔍 Look up'],['sale','− Record sales'],['restock','+ Receive stock']];
+  return(
+    <div>
+      <div className="g2">
+        <div className="card">
+          <div className="card-hdr"><span className="card-title">Scan or enter a barcode</span></div>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap',marginBottom:12}}>
+            {modes.map(([id,l])=><button key={id} className={'btn btn-sm'+(mode===id?' btn-primary':' btn-outline')} onClick={()=>{setMode(id);if(inp.current)inp.current.focus();}}>{l}</button>)}
+          </div>
+          {mode!=='lookup'&&(
+            <div className="form-row" style={{marginBottom:10}}>
+              <div className="form-group"><label className="form-label">Quantity per scan</label><input className="form-input" type="number" min="1" value={qty} onChange={e=>setQty(e.target.value)}/></div>
+              {mode==='sale'&&<div className="form-group"><label className="form-label">Sale date</label><input className="form-input" type="date" value={date} onChange={e=>setDate(e.target.value)}/></div>}
+            </div>
+          )}
+          <input ref={inp} className="form-input" autoFocus placeholder="Scan with a barcode scanner, or type a barcode / SKU and press Enter" onKeyDown={e=>{if(e.key==='Enter')handle(e.target.value);}}/>
+          <div className="form-hint" style={{marginTop:6}}>Click the box, then scan with your USB or Bluetooth barcode scanner – it types the code and presses Enter. You can also type a barcode or SKU.</div>
+        </div>
+        <div className="card">
+          <div className="card-hdr"><span className="card-title">Result</span></div>
+          {found&&(
+            <div>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+                <div><div style={{fontSize:16,fontWeight:700,color:'var(--dark)'}}>{found.name}</div><div style={{fontSize:11,color:'#6B7280'}}>{found.sku} · {found.category}</div></div>
+                <span className={'badge '+found.status}>{found.status}</span>
+              </div>
+              <div style={{margin:'10px 0'}}><Barcode value={found.barcode} height={45} width={1.8}/></div>
+              <div style={{fontSize:13,color:'#374151',marginBottom:10}}>In stock: <strong>{found.in_stock}</strong> · Reorder point: {found.reorder_pt} · £{Number(found.unit_cost).toFixed(2)}</div>
+              <button className="btn btn-outline btn-sm" onClick={()=>{setSelProduct(found);setPage('product-detail');}}>Open product →</button>
+            </div>
+          )}
+          {missing&&(
+            <div>
+              <div style={{fontSize:14,fontWeight:600,color:'var(--err)',marginBottom:6}}>No product found for “{missing}”</div>
+              <div style={{fontSize:12,color:'#6B7280',marginBottom:10}}>Add it now and the scanned code will be saved as its barcode.</div>
+              <button className="btn btn-primary btn-sm" onClick={()=>setShowAdd(true)}>+ Add product with this barcode</button>
+            </div>
+          )}
+          {!found&&!missing&&<div className="empty">Scan an item to see it here</div>}
+        </div>
+      </div>
+      <div className="card">
+        <div className="card-hdr"><span className="card-title">Stock changes from scanning (this session)</span></div>
+        {log.length===0?<div className="empty">Nothing yet — choose "Record sales" or "Receive stock", then start scanning</div>:(
+          <table><thead><tr><th>Time</th><th>Product</th><th>Change</th><th>New stock</th></tr></thead>
+          <tbody>{log.map(l=>(
+            <tr key={l.id}><td style={{color:'#9CA3AF'}}>{l.t}</td><td style={{fontWeight:500}}>{l.name}</td>
+              <td><span className={'badge '+(l.md==='sale'?'low':'ok')}>{l.md==='sale'?'−':'+'}{l.n}</span></td>
+              <td style={{fontWeight:600}}>{l.stock}</td></tr>
+          ))}</tbody></table>
+        )}
+      </div>
+      {popup&&<ScanPopup d={popup} onClose={()=>{setPopup(null);if(inp.current)inp.current.focus();}}/>}
+      {showAdd&&<AddProductModal initialBarcode={missing} onClose={()=>setShowAdd(false)} onSave={()=>{setShowAdd(false);toast('Product added');handle(missing);}}/>}
+    </div>
+  );
+}
+
+/* ══════════════ HOVER TOOLTIPS & FORECAST EXPLAINER ══════════════ */
+const TIPS={
+ 'total skus':`Total SKUs::The number of different products you stock. SKU means "stock-keeping unit" – one SKU is one distinct product, however many units of it you hold.`,
+ 'low stock alerts':`Low Stock Alerts::How many products are at or below their reorder point (status "low" or "critical"). These are the items you need to restock soon.`,
+ 'reorders pending':`Reorders Pending::Reorders that have been suggested or created but not yet approved. Nothing is ordered until a person approves it in the Reorder Queue.`,
+ 'inventory value':`Inventory Value::The money tied up in stock right now: units in stock × unit cost for every product, added together. It uses what you pay suppliers, not your selling price.`,
+ 'total units':`Total Units::All units currently in stock, across every product, added together.`,
+ 'low stock items':`Low Stock Items::Products whose stock is at or below their reorder point.`,
+ 'stock levels':`Stock Levels::Products with the lowest stock first. The bar shows stock as a percentage of the maximum stock you set, and the colour shows the status. Click a row to open the product.`,
+ 'alerts':`Alerts::Products that need attention: critical (stock at or below 60% of the reorder point), low (at or below the reorder point) or approaching (within 12 units above it).`,
+ 'in stock':`In Stock::Units physically on the shelf right now. It changes when you record a sale, restock, adjust, or mark a reorder as received.`,
+ 'reorder pt.':`Reorder Point::The stock level at which you should order more. When stock falls to this number the product becomes "low". You set it for each product.`,
+ 'level':`Level::Current stock as a percentage of the product's maximum stock (stock ÷ max stock × 100). Green = OK, amber = low, red = critical.`,
+ 'days left':`Days Left::Estimated days until the product runs out: current stock ÷ average daily sales over the last 14 days. Shown red under 5 days and amber under 14.`,
+ 'status':`Status::Critical = stock at or below 60% of the reorder point. Low = at or below the reorder point. OK = above it.`,
+ 'critical':`Critical::Stock is at or below 60% of the reorder point (for a reorder point of 10, that is 6 units or fewer). Reorder urgently.`,
+ 'low':`Low::Stock is at or below the reorder point but not yet critical. Time to reorder.`,
+ 'ok':`OK::Stock is above the reorder point.`,
+ 'unit cost':`Unit Cost::What you pay your supplier for one unit, in pounds. Used to value your inventory. It must be above £0.`,
+ 'sku':`SKU::The unique code for a product (stock-keeping unit).`,
+ 'barcode':`Barcode::The EAN-13 code for this product. Scan it on the Scan page to look the product up, or print a label from the product page.`,
+ 'qty':`Quantity::How many units are being ordered.`,
+ 'by':`Suggested by::"system" means the forecast suggested it automatically; "user" means someone created it by hand.`,
+ 'approve':`Approve::A person confirms the order should go ahead (pending → approved).`,
+ 'mark ordered':`Mark Ordered::Records that the order has been sent to the supplier (approved → ordered).`,
+ 'mark received':`Mark Received::The delivery has arrived. Stock goes up by the ordered quantity automatically and a restock entry is logged.`,
+ 'forecast comparison':`Forecast Comparison::Both forecasting methods tested on the same last 14 days of sales, which they were not allowed to see while learning. The one whose 14-day total is closer to reality gets a "Better" badge. Use the buttons to choose which method drives the chart and the reorder suggestion.`,
+ 'auto reorder suggestion':`Auto Reorder Suggestion::Appears when the forecast says stock will run out within 12 days. Suggested quantity = 30 days of forecast demand + 7 days of safety stock (37 × the daily average). You still have to place and approve the order.`,
+ '30 day demand forecast':`30-Day Demand Forecast::Daily sales (units per day), not stock. Blue is what really sold, the green dashed line is the prediction for the coming days, and the red dotted line is your reorder point.`,
+ 'generate dummy data':`Generate Dummy Data::Creates realistic fake daily sales history for this product (weekday pattern, slow upward trend, random noise) so the forecast has something to learn from. It replaces any existing sales history for the product.`,
+ 'refresh':`Refresh::Runs the forecast again using the latest sales data.`,
+ 'restock':`Restock::Add units to stock, for example when a delivery arrives.`,
+ 'record sale':`Record Sale::Reduces stock and logs the sale on the date you choose. The sale also becomes training data for the forecast.`,
+ 'adjust':`Adjust::Correct stock up or down, for example after a stock count, damage or loss.`,
+ 'daily avg':`Daily Avg Demand::The average number of units the selected method expects to sell per day over the next 30 days (the mean of the 30 forecast days). Everything else is built on it: days until stockout = stock ÷ this number, and the suggested order = 37 × this number.`,
+ 'mae':`MAE (Mean Absolute Error)::On average, how many units per day the forecast was wrong by when tested on the last 14 days it had not seen. Lower is better. An MAE of 0.6 means the forecast is typically within about 0.6 units of real daily sales.`,
+ 'rmse':`RMSE (Root Mean Squared Error)::Like MAE, but each error is squared first so big misses count more. If RMSE is much larger than MAE, the method is occasionally badly wrong on some days. Same units as sales; lower is better.`,
+ 'accuracy':`Accuracy::How close the forecast total was to the real total over the 14-day test: 100 − |actual total − forecast total| ÷ actual total × 100. It judges the total, which is what a reorder decision depends on, not each single day. It can swing a lot for slow-selling items.`,
+ 'ml regression':`ML Regression::A Ridge Regression machine-learning model. It starts from a seasonal baseline (recent sales level × the usual pattern for that weekday, learned from up to 12 weeks of history) and learns small corrections from a smoothed recent level and the trend. A penalty keeps the corrections small unless the data supports them. It predicts each of the next 30 days directly. It needs at least 50 days of sales; otherwise the app falls back to the Moving Average.`,
+ 'moving average':`Moving Average::The simple baseline: it averages the last 7 days of sales and predicts that same number for every future day. Fast and easy to check by hand, but it ignores weekday patterns and trends.`,
+ 'method comparison':`Method Comparison::Compares the two methods' MAE and RMSE side by side – shorter bars mean smaller errors. The "Stockout Risk" bars are illustrative placeholders, not calculated values.`,
+ 'head to head':`Head-to-Head::The same test results as numbers: MAE, RMSE, accuracy and how long each method took to run. The better method is outlined in green.`,
+ 'actual':`Actual (blue line)::Real units sold per day over the last 30 days.`,
+ 'forecast':`Forecast (green dashed line)::The method's prediction of units sold per day for the coming days.`,
+ 'dashboard':`Dashboard::Overview of stock health, alerts and the products that need attention first.`,
+ 'products':`Products::Your full product list: add, search, filter, print barcode labels and export to CSV.`,
+ 'forecasting':`Forecasting::Predicts demand for the next 30 days for any product and compares two methods.`,
+ 'reorder queue':`Reorder Queue::Reorders waiting to be approved, ordered and received. Receiving one adds the stock automatically.`,
+ 'scan':`Scan::Look up products, record sales or receive stock by scanning barcodes.`,
+ 'reports':`Reports::Inventory value, sales trend, stock by category and best sellers.`,
+ 'suppliers':`Suppliers::The companies you buy from. They appear in the supplier dropdown when you add a product.`
+};
+TIPS['days']=TIPS['days left'];TIPS['stock']=TIPS['in stock'];TIPS['ma']=TIPS['moving average'];TIPS['moving avg']=TIPS['moving average'];
+TIPS['ml model']=TIPS['ml regression'];TIPS['ml reg.']=TIPS['ml regression'];TIPS['reorder point']=TIPS['reorder pt.'];
+const TIP_PREFIX=[
+ ['forecast alert',`Forecast Alert::Shown when the forecast says stock will run out within 14 days (days until stockout = stock ÷ daily average). The recommended reorder is 30 days of demand plus 7 days of safety stock.`],
+ ['demand forecast',TIPS['30 day demand forecast']]
+];
+const TIP_SEL='.met,.ds-i,.cc,.reorder-box,.card-title,th,.badge,.btn,.tab,.sb-item,.fl>span,.form-label';
+function tipLabel(el){
+  const own=n=>Array.from(n.childNodes).filter(c=>c.nodeType===3).map(c=>c.textContent).join(' ');
+  let t='';
+  if(el.matches('.met')){const l=el.querySelector('.met-l');t=l?l.textContent:'';}
+  else if(el.matches('.ds-i')){const l=el.querySelector('.ds-l');t=l?l.textContent:'';}
+  else if(el.matches('.cc')){const h=el.querySelector('h4');t=h?own(h):'';}
+  else if(el.matches('.reorder-box')){const h=el.querySelector('h4');t=h?h.textContent:'';}
+  else if(el.matches('.sb-item,.btn,.tab')){t=own(el)||el.textContent;}
+  else t=el.textContent;
+  return t.toLowerCase().replace(/[^a-z0-9. ]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function tipFor(label){
+  if(TIPS[label])return TIPS[label];
+  for(const p of TIP_PREFIX){if(label.startsWith(p[0]))return p[1];}
+  return null;
+}
+function HoverTips(){
+  const [tip,setTip]=useState(null);
+  useEffect(()=>{
+    let timer=null,cur=null,pos={x:0,y:0};
+    const hide=()=>{clearTimeout(timer);timer=null;cur=null;setTip(null);};
+    const over=e=>{
+      const el=e.target.closest?e.target.closest(TIP_SEL):null;
+      if(el===cur)return;
+      hide();
+      if(!el)return;
+      cur=el;
+      timer=setTimeout(()=>{
+        const txt=el.getAttribute('data-tip')||tipFor(tipLabel(el));
+        if(!txt)return;
+        const v=el.querySelector('.met-v,.ds-v');
+        setTip({txt:txt,val:v?v.textContent:'',x:pos.x,y:pos.y});
+      },2000);
+    };
+    const move=e=>{pos={x:e.clientX,y:e.clientY};};
+    const root=document.documentElement;
+    document.addEventListener('mouseover',over);document.addEventListener('mousemove',move);
+    document.addEventListener('mousedown',hide);document.addEventListener('keydown',hide);
+    document.addEventListener('scroll',hide,true);root.addEventListener('mouseleave',hide);
+    return()=>{
+      document.removeEventListener('mouseover',over);document.removeEventListener('mousemove',move);
+      document.removeEventListener('mousedown',hide);document.removeEventListener('keydown',hide);
+      document.removeEventListener('scroll',hide,true);root.removeEventListener('mouseleave',hide);clearTimeout(timer);
+    };
+  },[]);
+  if(!tip)return null;
+  const parts=tip.txt.split('::');
+  const title=parts.length>1?parts[0]:'';
+  const body=parts.length>1?parts.slice(1).join('::'):parts[0];
+  const W=Math.min(340,window.innerWidth-20);
+  const left=Math.max(10,Math.min(tip.x+14,window.innerWidth-W-10));
+  const above=tip.y>window.innerHeight-240;
+  return(
+    <div style={{position:'fixed',left:left,top:above?tip.y-16:tip.y+20,transform:above?'translateY(-100%)':'none',width:W,zIndex:10000,pointerEvents:'none',background:'#1F3864',color:'#fff',borderRadius:10,padding:'12px 14px',boxShadow:'0 8px 30px rgba(0,0,0,.35)',fontSize:12.5,lineHeight:1.55}}>
+      {title&&<div style={{fontWeight:700,fontSize:13.5,marginBottom:5,color:'#BFDBFE'}}>{title}</div>}
+      <div>{body}</div>
+      {tip.val&&<div style={{marginTop:8,paddingTop:7,borderTop:'1px solid rgba(255,255,255,.25)',color:'#FDE68A'}}>Current value: <strong>{tip.val}</strong></div>}
+    </div>
+  );
+}
+function ForecastExplainer(){
+  return(
+    <details open className="card" style={{marginBottom:16,borderColor:'#BFDBFE',background:'#F0F7FF'}}>
+      <summary style={{cursor:'pointer',fontSize:14,fontWeight:700,color:'var(--dark)'}}>What does forecasting do? (click to hide)</summary>
+      <div style={{fontSize:13,color:'#374151',lineHeight:1.7,marginTop:10}}>
+        <p>SmartInv looks at how many units of a product you sold each day in the past and predicts how many you will sell each day over the <strong>next 30 days</strong>. That prediction answers two practical questions:</p>
+        <ul style={{margin:'6px 0 8px 18px'}}>
+          <li><strong>When will I run out?</strong> Days until stockout = stock now ÷ predicted daily sales.</li>
+          <li><strong>How much should I order?</strong> Suggested order = 30 days of demand + 7 days of safety stock (37 × the daily average).</li>
+        </ul>
+        <p><strong>Reading the chart:</strong> the blue line is what really sold, the green dashed line is the prediction and the red dotted line is your reorder point. Two methods are compared – a simple <em>Moving Average</em> and a machine-learning <em>ML Regression</em> – each tested on the last 14 days it was not allowed to see, so you can judge which is closer.</p>
+        <p style={{color:'#6B7280',fontSize:12}}>Tip: hold the mouse over any box, label or button for 2 seconds to see what it means.</p>
+      </div>
+    </details>
+  );
+}
+
+/* ══════════════ APP SHELL ══════════════ */
+function MainApp({user,onLogout}){
+  const [page,setPage]=useState('dashboard');
+  const [selProduct,setSelProduct]=useState(null);
+  const [search,setSearch]=useState('');
+  const [rCount,setRCount]=useState(0);
+  const {toasts}=useToasts();
+
+  useEffect(()=>{
+    const load=()=>api.get('/api/reorders').then(rs=>setRCount(rs.filter(r=>r.status==='pending').length)).catch(()=>{});
+    load();
+    const iv=setInterval(load,30000);
+    return()=>clearInterval(iv);
+  },[page]);
+
+  const [dashKey,setDashKey]=useState(0);
+  const changePage=p=>{setPage(p);if(p==='dashboard')setDashKey(k=>k+1);if(p!=='products')setSearch('');};
+
+  const render=()=>{
+    if(page==='product-detail'&&selProduct)
+      return <ProductDetail product={selProduct} onBack={()=>setPage('products')}/>;
+    switch(page){
+      case 'dashboard': return <Dashboard key={dashKey} setPage={changePage} setSelProduct={setSelProduct}/>;
+      case 'products':  return <Products search={search} setSelProduct={setSelProduct} setPage={changePage}/>;
+      case 'forecast':  return <ForecastPage/>;
+      case 'reorders':  return <Reorders/>;
+      case 'reports':   return <Reports/>;
+      case 'suppliers': return <Suppliers/>;
+      case 'admin':     return <AdminPage/>;
+      case 'scan':      return <ScanPage setSelProduct={setSelProduct} setPage={changePage}/>;
+      default: return <Dashboard setPage={changePage} setSelProduct={setSelProduct}/>;
+    }
+  };
+
+  return(
+    <div>
+      <Sidebar page={page} setPage={changePage} rCount={rCount} user={user} onLogout={onLogout}/>
+      <div className="main">
+        <Topbar page={page} search={search} setSearch={setSearch}/>
+        <div className="content">{render()}</div>
+      </div>
+      <ToastContainer toasts={toasts}/>
+      <HoverTips/>
+    </div>
+  );
+}
+
+function LoginScreen({onLogin}){
+  const [mode,setMode]=useState('login');
+  const [f,setF]=useState({name:'',email:'',password:'',code:''});
+  const [msg,setMsg]=useState({t:'',k:'err'});
+  const [busy,setBusy]=useState(false);
+  const set=(k,v)=>setF(x=>({...x,[k]:v}));
+  const say=(t,k)=>setMsg({t:t,k:k||'err'});
+  const post=async(path,body)=>{
+    setBusy(true);setMsg({t:'',k:'err'});
+    try{const r=await fetch('/api/auth/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();setBusy(false);return{ok:r.ok,d:d};}
+    catch(e){setBusy(false);say('Cannot reach the server');return{ok:false,d:{}};}
+  };
+  const sent=d=>d.dev_mode?'E-mail is not set up on the server, so the code was printed in the server window (and saved in data/outbox.log).':'We have emailed a 6-digit code to '+f.email+'. It expires in 15 minutes.';
+  const submit=async e=>{
+    e.preventDefault();
+    if(mode==='login'){
+      const r=await post('login',{email:f.email,password:f.password});
+      if(r.ok){onLogin(r.d.user);return;}
+      if(r.d.needs_verification){setMode('verify');say(r.d.error+' '+sent(r.d),'ok');}else say(r.d.error||'Login failed');
+    }else if(mode==='register'){
+      const r=await post('register',{name:f.name,email:f.email,password:f.password});
+      if(r.ok){setMode('verify');say(sent(r.d),'ok');}else say(r.d.error||'Could not register');
+    }else{
+      const r=await post('verify',{email:f.email,code:f.code});
+      if(r.ok)onLogin(r.d.user);else say(r.d.error||'Verification failed');
+    }
+  };
+  const resend=async()=>{const r=await post('resend',{email:f.email});if(r.ok)say(sent(r.d),'ok');else say(r.d.error||'Could not resend');};
+  const titles={login:'Log in to SmartInv',register:'Create your account',verify:'Check your email'};
+  return(
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#1F3864,#2E5FA3)',padding:20}}>
+      <form onSubmit={submit} className="card" style={{width:'100%',maxWidth:400,padding:26}}>
+        <div style={{fontSize:22,fontWeight:700,color:'var(--dark)'}}>SmartInv</div>
+        <div style={{fontSize:15,fontWeight:600,margin:'4px 0 14px'}}>{titles[mode]}</div>
+        {mode==='register'&&<div className="form-group"><label className="form-label">Name</label><input className="form-input" value={f.name} onChange={e=>set('name',e.target.value)} placeholder="Your full name"/></div>}
+        <div className="form-group"><label className="form-label">Email</label><input className="form-input" type="email" value={f.email} onChange={e=>set('email',e.target.value)} placeholder="you@example.com" disabled={mode==='verify'}/></div>
+        {mode!=='verify'&&<div className="form-group"><label className="form-label">Password</label><input className="form-input" type="password" value={f.password} onChange={e=>set('password',e.target.value)} placeholder={mode==='register'?'At least 8 characters':'Password'}/></div>}
+        {mode==='verify'&&<div className="form-group"><label className="form-label">Verification code</label><input className="form-input" value={f.code} onChange={e=>set('code',e.target.value)} placeholder="6-digit code" maxLength={6} autoFocus style={{letterSpacing:4,fontSize:16}}/></div>}
+        {msg.t&&<div style={{fontSize:12,margin:'0 0 12px',padding:'8px 10px',borderRadius:8,background:msg.k==='ok'?'#F0FDF4':'#FEF2F2',color:msg.k==='ok'?'#166534':'#991B1B'}}>{msg.t}</div>}
+        <button className="btn btn-primary" type="submit" disabled={busy} style={{width:'100%',justifyContent:'center'}}>{busy?'Please wait…':mode==='login'?'Log in':mode==='register'?'Create account':'Verify and continue'}</button>
+        <div style={{display:'flex',justifyContent:'space-between',marginTop:14,fontSize:12}}>
+          {mode==='verify'?<span style={{color:'var(--blue)',cursor:'pointer'}} onClick={resend}>Send a new code</span>:<span/>}
+          <span style={{color:'var(--blue)',cursor:'pointer'}} onClick={()=>{setMode(mode==='login'?'register':'login');setMsg({t:'',k:'err'});}}>{mode==='login'?'Create an account':'I already have an account'}</span>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function AdminPage(){
+  const [users,setUsers]=useState(null);const [log,setLog]=useState(null);
+  const load=()=>{api.get('/api/users').then(setUsers).catch(()=>setUsers([]));api.get('/api/audit').then(setLog).catch(()=>setLog([]));};
+  useEffect(()=>{load();},[]);
+  const setRole=async(u,role)=>{const r=await api.put('/api/users/'+u.id,{role:role});if(r.error)toast(r.error,'error');else{toast(u.email+' is now '+role);load();}};
+  if(!users||!log)return <div className="spinner"/>;
+  return(
+    <div>
+      <div className="card" style={{marginBottom:16}}>
+        <div className="card-hdr"><span className="card-title">Users</span></div>
+        <table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Verified</th><th>Registered</th><th></th></tr></thead>
+        <tbody>{users.map(u=>(
+          <tr key={u.id}><td style={{fontWeight:500}}>{u.name}</td><td>{u.email}</td>
+            <td><span className={'badge '+(u.role==='admin'?'info':'ok')}>{u.role}</span></td>
+            <td>{u.verified?'✓':'Waiting for code'}</td><td style={{color:'#9CA3AF',fontSize:11}}>{fmtDate(u.created_at,true)}</td>
+            <td><button className="btn btn-outline btn-sm" onClick={()=>setRole(u,u.role==='admin'?'staff':'admin')}>{u.role==='admin'?'Make staff':'Make admin'}</button></td></tr>
+        ))}</tbody></table>
+      </div>
+      <div className="card">
+        <div className="card-hdr"><span className="card-title">Audit log (latest 200 actions)</span></div>
+        {log.length===0?<div className="empty">Nothing recorded yet</div>:(
+          <table><thead><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+          <tbody>{log.map(l=>(
+            <tr key={l.id}><td style={{color:'#9CA3AF',fontSize:11,whiteSpace:'nowrap'}}>{l.created_at}</td><td>{l.user_email}</td><td style={{fontWeight:500}}>{l.action}</td><td style={{color:'#6B7280',fontSize:11,maxWidth:420,wordBreak:'break-all'}}>{l.detail}</td></tr>
+          ))}</tbody></table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  const [user,setUser]=useState(undefined);
+  useEffect(()=>{
+    window.__onUnauth=()=>{window.__role='';setUser(null);};
+    fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(d=>{window.__role=d&&d.user?d.user.role:'';setUser(d&&d.user?d.user:null);}).catch(()=>setUser(null));
+  },[]);
+  const login=u=>{window.__role=u.role;setUser(u);};
+  const logout=async()=>{await fetch('/api/auth/logout',{method:'POST'});window.__role='';setUser(null);};
+  if(user===undefined)return <div className="spinner"/>;
+  if(!user)return <LoginScreen onLogin={login}/>;
+  return <MainApp user={user} onLogout={logout}/>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App,null));
+</script>
+</body>
+</html>

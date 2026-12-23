@@ -1,0 +1,77 @@
+{
+ "App seed data (10 products, 90 days)": {
+  "Moving Average (7-day)": {
+   "mae": 0.671,
+   "rmse": 0.834,
+   "daily_accuracy": 39.503,
+   "accuracy": 65.6,
+   "ms": 0.037,
+   "windows": 30
+  },
+  "Weekday Average (4 wk)": {
+   "mae": 0.548,
+   "rmse": 0.724,
+   "daily_accuracy": 48.693,
+   "accuracy": 79.11,
+   "ms": 0.086,
+   "windows": 30
+  },
+  "Level x Season baseline": {
+   "mae": 0.53,
+   "rmse": 0.685,
+   "daily_accuracy": 48.283,
+   "accuracy": 79.147,
+   "ms": 0.317,
+   "windows": 30
+  },
+  "ML Regression (Ridge)": {
+   "mae": 0.551,
+   "rmse": 0.708,
+   "daily_accuracy": 46.857,
+   "accuracy": 74.22,
+   "ms": 2.726,
+   "windows": 30
+  }
+ },
+ "Unseen synthetic data (20 series, 240 days, different weekday patterns)": {
+  "Moving Average (7-day)": {
+   "mae": 1.009,
+   "rmse": 1.206,
+   "daily_accuracy": 44.109,
+   "accuracy": 78.354,
+   "ms": 0.039,
+   "windows": 80
+  },
+  "Weekday Average (4 wk)": {
+   "mae": 0.779,
+   "rmse": 0.959,
+   "daily_accuracy": 51.032,
+   "accuracy": 81.081,
+   "ms": 0.092,
+   "windows": 80
+  },
+  "Level x Season baseline": {
+   "mae": 0.749,
+   "rmse": 0.909,
+   "daily_accuracy": 51.459,
+   "accuracy": 81.084,
+   "ms": 0.429,
+   "windows": 80
+  },
+  "ML Regression (Ridge)": {
+   "mae": 0.748,
+   "rmse": 0.909,
+   "daily_accuracy": 51.483,
+   "accuracy": 80.945,
+   "ms": 13.322,
+   "windows": 80
+  },
+  "Best possible (true expected sales)": {
+   "mae": 0.717,
+   "rmse": 0.858,
+   "daily_accuracy": 52.289,
+   "accuracy": 84.647,
+   "windows": 80
+  }
+ }
+}
